@@ -1,0 +1,159 @@
+[
+  {
+    "name": "system and developer messages move out of the list",
+    "openai": {
+      "model": "m",
+      "messages": [
+        { "role": "system", "content": "Be brief." },
+        { "role": "user", "content": "Hi" },
+        { "role": "developer", "content": [{ "type": "text", "text": "In French." }] }
+      ]
+    },
+    "anthropic": {
+      "model": "m",
+      "max_tokens": 4096,
+      "system": "Be brief.\n\nIn French.",
+      "messages": [{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }]
+    },
+    "lost": []
+  },
+  {
+    "name": "two parallel tool results become one message",
+    "openai": {
+      "model": "m",
+      "max_completion_tokens": 50,
+      "parallel_tool_calls": false,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "weather",
+            "description": "Weather in a city.",
+            "strict": true,
+            "parameters": { "type": "object", "properties": { "city": { "type": "string" } } }
+          }
+        }
+      ],
+      "messages": [
+        { "role": "user", "content": "Turin and Milan?" },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            { "id": "a", "type": "function", "function": { "name": "weather", "arguments": "{\"city\": \"Turin\"}" } },
+            { "id": "b", "type": "function", "function": { "name": "weather", "arguments": "" } }
+          ]
+        },
+        { "role": "tool", "tool_call_id": "a", "content": "12" },
+        { "role": "tool", "tool_call_id": "b", "content": "14" },
+        { "role": "user", "content": "And Rome?" }
+      ]
+    },
+    "anthropic": {
+      "model": "m",
+      "max_tokens": 50,
+      "tools": [
+        {
+          "name": "weather",
+          "description": "Weather in a city.",
+          "strict": true,
+          "input_schema": { "type": "object", "properties": { "city": { "type": "string" } } }
+        }
+      ],
+      "tool_choice": { "type": "auto", "disable_parallel_tool_use": true },
+      "messages": [
+        { "role": "user", "content": [{ "type": "text", "text": "Turin and Milan?" }] },
+        {
+          "role": "assistant",
+          "content": [
+            { "type": "tool_use", "id": "a", "name": "weather", "input": { "city": "Turin" } },
+            { "type": "tool_use", "id": "b", "name": "weather", "input": {} }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            { "type": "tool_result", "tool_use_id": "a", "content": "12" },
+            { "type": "tool_result", "tool_use_id": "b", "content": "14" }
+          ]
+        },
+        { "role": "user", "content": [{ "type": "text", "text": "And Rome?" }] }
+      ]
+    },
+    "lost": []
+  },
+  {
+    "name": "images, by address and inline",
+    "openai": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            { "type": "image_url", "image_url": { "url": "https://example.com/a.png" } },
+            { "type": "image_url", "image_url": { "url": "data:image/png;base64,AAAA" } },
+            { "type": "text", "text": "Compare them." }
+          ]
+        }
+      ]
+    },
+    "anthropic": {
+      "model": "m",
+      "max_tokens": 4096,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            { "type": "image", "source": { "type": "url", "url": "https://example.com/a.png" } },
+            { "type": "image", "source": { "type": "base64", "media_type": "image/png", "data": "AAAA" } },
+            { "type": "text", "text": "Compare them." }
+          ]
+        }
+      ]
+    },
+    "lost": []
+  },
+  {
+    "name": "a schema has a home, sampling and penalties have none",
+    "openai": {
+      "model": "m",
+      "stop": "END",
+      "stream": true,
+      "stream_options": { "include_usage": true },
+      "temperature": 0.2,
+      "seed": 7,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": { "name": "x", "strict": true, "schema": { "type": "object" } }
+      },
+      "messages": [{ "role": "user", "content": "Hi" }]
+    },
+    "anthropic": {
+      "model": "m",
+      "stream": true,
+      "max_tokens": 4096,
+      "stop_sequences": ["END"],
+      "output_config": { "format": { "type": "json_schema", "schema": { "type": "object" } } },
+      "messages": [{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }]
+    },
+    "lost": ["temperature", "seed"]
+  },
+  {
+    "name": "json_object has no equivalent, a named tool does",
+    "openai": {
+      "model": "m",
+      "tools": [{ "type": "function", "function": { "name": "now" } }],
+      "tool_choice": { "type": "function", "function": { "name": "now" } },
+      "response_format": { "type": "json_object" },
+      "messages": [{ "role": "user", "content": "Hi" }]
+    },
+    "anthropic": {
+      "model": "m",
+      "max_tokens": 4096,
+      "tools": [{ "name": "now", "input_schema": { "type": "object", "properties": {} } }],
+      "tool_choice": { "type": "tool", "name": "now" },
+      "messages": [{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }]
+    },
+    "lost": ["response_format"]
+  }
+]

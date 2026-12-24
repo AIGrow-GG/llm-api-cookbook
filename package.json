@@ -1,0 +1,21 @@
+{
+  "name": "llm-api-cookbook",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Twelve recipes for the parts of LLM APIs that break in production",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test \"recipes/**/*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "openai": "^7.82.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}

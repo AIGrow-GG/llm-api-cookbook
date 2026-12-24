@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Streamed answer</title>
+  <style>
+    body { font: 1rem/1.6 system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; }
+    input { width: 100%; box-sizing: border-box; padding: 0.6rem; font: inherit; }
+    #answer { white-space: pre-wrap; }
+  </style>
+  <form>
+    <label>Question <input name="prompt" value="Explain how TCP slow start works." /></label>
+    <button>Ask</button> <button type="button" id="stop">Stop</button>
+  </form>
+  <p id="answer" aria-live="polite"></p>
+  <script type="module">
+    // EventSource cannot send a POST body, and it asks again by itself when the connection drops:
+    // a second answer, paid twice. fetch does neither.
+    async function* readEvents(response) {
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) return;
+        buffer += value;
+        const blocks = buffer.split('\n\n'); // the last one may be half an event
+        buffer = blocks.pop();
+        for (const block of blocks) {
+          const event = /^event: (.*)$/m.exec(block)?.[1];
+          const data = /^data: (.*)$/m.exec(block)?.[1];
+          if (event && data) yield { event, data: JSON.parse(data) }; // comments have neither
+        }
+      }
+    }
+
+    const answer = document.querySelector('#answer');
+    let running = new AbortController();
+    document.querySelector('#stop').onclick = () => running.abort();
+    document.querySelector('form').onsubmit = async (submit) => {
+      submit.preventDefault();
+      running.abort();
+      running = new AbortController();
+      answer.textContent = '';
+      const prompt = new FormData(submit.target).get('prompt');
+      let finished = false;
+      try {
+        const response = await fetch('/', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ prompt }),
+          signal: running.signal,
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        for await (const { event, data } of readEvents(response)) {
+          if (event === 'text') answer.append(data);
+          if (event === 'failed') throw new Error(data);
+          finished ||= event === 'done';
+        }
+        if (!finished) throw new Error('The connection closed before the end.');
+      } catch (error) {
+        if (error.name !== 'AbortError') answer.append(`\n[${error.message}]`);
+      }
+    };
+  </script>
+</html>

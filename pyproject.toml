@@ -1,0 +1,23 @@
+[project]
+name = "llm-api-cookbook"
+version = "1.0.0"
+description = "Twelve recipes for the parts of LLM APIs that break in production"
+requires-python = ">=3.10"
+license = "MIT"
+
+[dependency-groups]
+dev = ["anthropic>=2.25,<3", "openai>=3.76,<4", "pytest==9.2.0", "pyright==1.1.414", "ruff==0.17.8"]
+
+[tool.pytest.ini_options]
+testpaths = ["recipes", "stub"]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pyright]
+include = ["recipes", "stub", "conftest.py"]
+typeCheckingMode = "standard"
